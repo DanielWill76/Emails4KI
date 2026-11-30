@@ -117,6 +117,9 @@ public sealed class ExportSummaryForm : Form
 
         AddStatRow(statsTable, "Einträge ohne Dateiinhalt:", summary.EmptyDocuments.ToString());
 
+        if (summary.UnsupportedDocuments > 0)
+            AddStatRow(statsTable, "Nicht unterstütztes Dateiformat:", summary.UnsupportedDocuments.ToString(), Color.DarkOrange);
+
         if (summary.WasCleanedUp)
         {
             string cleanupDetail = summary.CleanedUpDirectories > 0

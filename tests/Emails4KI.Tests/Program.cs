@@ -35,6 +35,7 @@ internal static class TestProgram
         Run("MailToTextConverter: EML nur HTML wird zu Text", TestConverterHtmlOnly);
         Run("ExportRunner: Export, Laufordner, Arbeitsordner entfernt", TestExportRunnerSuccess);
         Run("ExportRunner: Ältere enaio-Mails (.ima, RFC 822) werden exportiert", TestExportRunnerImaMail);
+        Run("ExportRunner: OS.5|ECM-Container (.mim) wird exportiert", TestExportRunnerMimMail);
         Run("ExportRunner: Löschflag je Archiv/Typ und System-Löschvormerkung", TestExportRunnerDeleteFlags);
         Run("ExportRunner: Markierte Ordner und Register erkennen & melden", TestExportRunnerNonDocuments);
         Run("ExportRunner: GetFiles Empty vs. Error", TestExportRunnerFileErrors);
@@ -432,6 +433,38 @@ internal static class TestProgram
             Assert(!Directory.Exists(summary.ErrorFolder), "_fehler darf nicht existieren");
             Assert(File.Exists(src), "enaio-Quelldatei darf nicht angetastet werden");
             File.SetAttributes(src, FileAttributes.Normal);
+        }
+        finally
+        {
+            DeleteTempDir(dir);
+        }
+    }
+
+    private static void TestExportRunnerMimMail()
+    {
+        string dir = CreateTempDir();
+        try
+        {
+            string exportDir = Path.Combine(dir, "export");
+            string inner = "From: \"Mueller, J\" <j@example.org>\r\nTo: a@example.org\r\nSubject: Gr\u00FC\u00DFe\r\nDate: 14.12.2006\r\n" +
+                "Content-Type: text/plain;\r\nContent-Transfer-Encoding: 8bit\r\n\r\nSch\u00F6ne Gr\u00FC\u00DFe\r\n";
+            string b64 = Convert.ToBase64String(System.Text.Encoding.Latin1.GetBytes(inner), Base64FormattingOptions.InsertLineBreaks);
+            string outer = "MIME-Version: 1.0\r\nContent-Type: Multipart/Mixed; boundary=\"Mark=_1\"\r\n\r\n--Mark=_1\r\n" +
+                "Content-Type: Application/Octet-stream; name=\"X.mim\"; type=Unknown\r\nContent-Transfer-Encoding: BASE64\r\n\r\n" +
+                b64 + "\r\n--Mark=_1--\r\n";
+            string src = WriteEml(dir, "0001DD64.mim", outer);
+
+            var fake = new FakeEnaioClient();
+            fake.AddDoc(11, 393216, "Mim-Mail", new Dictionary<string, string>(), FileFetchResult.Ok(new List<string> { src }));
+
+            var summary = new ExportRunner(fake, CreateTestConfig(exportDir))
+                .Run(new[] { new EnaioDocument { Id = 11, Type = 393216 } });
+
+            AssertEqual(1, summary.ExportedFiles);
+            AssertEqual(0, summary.UnsupportedDocuments);
+            string text = File.ReadAllText(Directory.GetFiles(summary.RunFolder)[0]);
+            if (!text.Contains("Schöne Grüße"))
+                throw new Exception("Umlaute im .mim-Inhalt fehlen: " + text);
         }
         finally
         {

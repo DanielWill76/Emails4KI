@@ -1,4 +1,4 @@
-# Projektplan Emails4KI
+﻿# Projektplan Emails4KI
 
 Stand: November 2026 · Rückwirkend nach dem Phasenmodell des Skills `projekt-standard` angelegt und mit dem tatsächlichen Stand (Version 1.0.1) abgeglichen.
 
@@ -19,7 +19,7 @@ Stand: November 2026 · Rückwirkend nach dem Phasenmodell des Skills `projekt-s
 | | |
 | :--- | :--- |
 | **Eingabe** | `%i`-Datei aus enaio (eine Zeile je Eintrag `ID,Typ`). Ohne Parameter: aktuelle Markierung per `GetCurrentSelection`. |
-| **Mailformate** | `.eml` und `.ima` (ältere enaio-Mails, RFC 822) über MimeKit, `.msg` über MsgReader |
+| **Mailformate** | `.eml`, `.ima` (ältere enaio-Mails, RFC 822) und `.mim` (OS.5|ECM-Container mit Base64-Mail) über MimeKit, `.msg` über MsgReader |
 | **Ausgabe** | Je Mail eine Datei `Nr_Datum_Betreff.txt` im Laufordner `Mailexport_yyyyMMdd_HHmmss` |
 | **Rückgabecodes** | `0` ok, `1` mindestens ein Dokument fehlgeschlagen, `2` kritischer Fehler |
 
@@ -54,7 +54,7 @@ flowchart TD
 | `ExportRunner` | Kernablauf, Fehlerisolierung je Dokument, Abbruch |
 | `IEnaioClient`, `EnaioClient` | COM-Zugriff (`optimal_AS.Application`) hinter Interface, im Test `FakeEnaioClient` |
 | `ParameterParser` | `%i`-Datei und Direktübergabe lesen |
-| `MailToTextConverter` | `.eml`/`.ima`/`.msg` in Text wandeln |
+| `MailToTextConverter` | `.eml`/`.ima`/`.mim`/`.msg` in Text wandeln |
 | `FileNameBuilder` | Dateinamen bereinigen, Kollisionen, Längenbegrenzung |
 | `ExportConfig`, `LoggingSettings`, `Logger` | Konfiguration und Protokoll |
 
@@ -66,14 +66,14 @@ flowchart TD
 
 ## 6. Testplan
 
-- **Offline (Fakes, `dotnet run --project tests\Emails4KI.Tests -c Release`):** Dateinamensregeln, Konfiguration, Laufordnername (Regression `Expor_`), Parameter-Parser für `%i`/`%p`/`%o`/`%f`/`%g`, Konverter, Exportlauf inkl. `.ima`, Löschflags, Fehlerfälle, Abbruch.
+- **Offline (Fakes, `dotnet run --project tests\Emails4KI.Tests -c Release`):** Dateinamensregeln, Konfiguration, Laufordnername (Regression `Expor_`), Parameter-Parser für `%i`/`%p`/`%o`/`%f`/`%g`, Konverter, Exportlauf inkl. `.ima` und `.mim`, Löschflags, Fehlerfälle, Abbruch.
 - **Live (laufender enaio Client, Markierung nötig):** `-- --live` und `tests\enaio-com-probe.ps1`. Abnahme: Anzahl der TXT entspricht der Anzahl der Markierungen, Log ohne ungeklärte Warnungen.
 
 ## 7. Lehren aus dem Projekt (für künftige Projekte)
 
 - COM-Ausgabeparameter bei Late Binding als `null` übergeben (`ref ""` scheitert).
 - Datumsmuster: fester Text in Hochkommas (`'Mailexport'_…`), sonst verschwindet das `t`.
-- Dateiendung ist kein Mailkriterium: ältere Mails liegen als `.ima` vor.
+- Dateiendung ist kein Mailkriterium: ältere Mails liegen als `.ima` bzw. `.mim` vor.
 - Nach jedem Live-Test Anzahl und Log-Warnungen inhaltlich prüfen, nicht nur Exit-Code.
 
 ## 8. Offene Punkte

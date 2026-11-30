@@ -39,6 +39,7 @@ public class ExportSummary
     public int SkippedNonDocuments { get; set; }
 
     public int EmptyDocuments { get; set; }
+    public int UnsupportedDocuments { get; set; }
     public int FailedDocuments { get; set; }
     public bool WasCancelled { get; set; }
     public bool WasCleanedUp { get; set; }
@@ -57,7 +58,7 @@ public class ExportSummary
 
 public class ExportRunner
 {
-    private static readonly string[] MailExtensions = { ".eml", ".msg", ".ima" }; // .ima = ältere enaio-Mails im RFC-822-Format
+    private static readonly string[] MailExtensions = { ".eml", ".msg", ".ima", ".mim" }; // .ima = ältere enaio-Mails (RFC 822), .mim = altes OS.5|ECM-Containerformat
 
     private readonly IEnaioClient enaio;
     private readonly ExportConfig config;
@@ -188,6 +189,7 @@ public class ExportRunner
         }
 
         int converted = 0;
+        int unsupported = 0;
         bool failed = false;
 
         foreach (string sourceFile in fileResult.Files)
@@ -195,9 +197,10 @@ public class ExportRunner
             string ext = Path.GetExtension(sourceFile);
             if (!MailExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase))
             {
-                string msg = $"Datei '{Path.GetFileName(sourceFile)}' ist keine E-Mail (.eml/.msg/.ima) und wurde übersprungen.";
+                string msg = $"Datei '{Path.GetFileName(sourceFile)}' ist keine E-Mail (.eml/.msg/.ima/.mim) und wurde übersprungen.";
                 Logger.LogWarning($"{displayName}: {msg}");
                 AddIssue(summary, doc, displayName, ExportIssueKind.Warning, msg);
+                unsupported++;
                 continue;
             }
 
@@ -234,6 +237,8 @@ public class ExportRunner
             summary.FailedDocuments++;
         else if (converted > 0)
             summary.ExportedDocuments++;
+        else if (unsupported > 0)
+            summary.UnsupportedDocuments++;
         else
             summary.EmptyDocuments++;
     }

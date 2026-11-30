@@ -22,6 +22,9 @@ public static class MailToTextConverter
 
     public static MailContent Read(string path)
     {
+        if (string.Equals(Path.GetExtension(path), ".mim", StringComparison.OrdinalIgnoreCase))
+            return ReadMim(path);
+
         return IsMsg(path) ? ReadMsg(path) : ReadEml(path);
     }
 
@@ -57,9 +60,36 @@ public static class MailToTextConverter
         return read == header.Length && header.SequenceEqual(OleSignature);
     }
 
+    // .mim = altes OS.5|ECM-Containerformat: MIME-Hülle mit der eigentlichen Mail (RFC 822) als Base64-Anhang
+    private static MailContent ReadMim(string path)
+    {
+        var outer = MimeMessage.Load(path);
+        var part = outer.BodyParts.OfType<MimePart>().FirstOrDefault()
+            ?? throw new InvalidDataException("Die .mim-Datei enthält keine eingebettete Mail.");
+
+        using var ms = new MemoryStream();
+        part.Content.DecodeTo(ms);
+        ms.Position = 0;
+
+        return ToContent(MimeMessage.Load(LegacyParserOptions, ms));
+    }
+
+    // Alte Mails ohne Charset-Angabe sind meist Windows-1252
+    private static readonly ParserOptions LegacyParserOptions = CreateLegacyParserOptions();
+
+    private static ParserOptions CreateLegacyParserOptions()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        return new ParserOptions { CharsetEncoding = Encoding.GetEncoding(1252) };
+    }
+
     private static MailContent ReadEml(string path)
     {
-        var message = MimeMessage.Load(path);
+        return ToContent(MimeMessage.Load(LegacyParserOptions, path));
+    }
+
+    private static MailContent ToContent(MimeMessage message)
+    {
 
         string body = message.TextBody ?? "";
         if (string.IsNullOrWhiteSpace(body) && !string.IsNullOrWhiteSpace(message.HtmlBody))

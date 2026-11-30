@@ -10,6 +10,9 @@ class Program
     [STAThread]
     static int Main(string[] args)
     {
+        // Legacy-Codepages (Windows-1252 etc.) für alte .msg/.eml-Dateien bereitstellen
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
@@ -135,6 +138,8 @@ class Program
         if (summary.SkippedNonDocuments > 0)
             Logger.LogWarning($"Übersprungen (Ordner/Register): {summary.SkippedNonDocuments}");
         Logger.Log($"Dokumente ohne Inhalt: {summary.EmptyDocuments}");
+        if (summary.UnsupportedDocuments > 0)
+            Logger.LogWarning($"Dokumente mit nicht unterstütztem Dateiformat: {summary.UnsupportedDocuments}");
         if (summary.FailedDocuments > 0)
             Logger.LogError($"Dokumente mit Fehlern: {summary.FailedDocuments}");
         else
