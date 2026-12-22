@@ -1,11 +1,11 @@
-﻿{
+{
   // ============================================================================
   // Konfiguration fuer Emails4KI
   // Hinweise:
   //   - Backslashes (\) in Pfaden muessen in JSON verdoppelt werden (\\).
   //   - Alle Werte koennen per Umgebungsvariable mit Praefix "EMAILS4KI_"
   //     ueberschrieben werden (z. B. EMAILS4KI_FileLogging__Directory).
-  //   - Nach Aenderungen das Zusatzprogramm beim naechsten Aufruf neu starten.
+  //   - Nach Aenderungen das Programm beim naechsten Aufruf neu starten.
   // ============================================================================
 
   "Logging": {
@@ -13,7 +13,7 @@
     //   "Trace"       = sehr detaillierte Diagnoseausgaben
     //   "Debug"       = Fehlersuche / Entwicklungsdetails
     //   "Information" = normaler Betriebsablauf (empfohlener Standard)
-    //   "Warning"     = Warnungen (z. B. fehlende Ausschreibung, markierte Ordner)
+    //   "Warning"     = Warnungen (z. B. markierte Ordner, leere Mails)
     //   "Error"       = Verarbeitungs- und Laufzeitfehler je Dokument
     //   "Critical"    = kritische Abstuerze / unbehandelte Ausnahmen
     //   "None"        = Logging fuer diese Kategorie deaktivieren
@@ -35,9 +35,9 @@
     "RetentionDays": 30
   },
 
-  // Basis-Zielordner. Pro Programmlauf wird darin ein eigener Unterordner angelegt
-  // (unterstuetzt Umgebungsvariablen wie %USERPROFILE% sowie lokale/UNC-Pfade).
-  "ExportPath": "%USERPROFILE%\\Downloads\\enaio_export",
+  // Gemeinsamer Basis-Zielordner fuer Exporte aus enaio und Outlook (classic).
+  // Pro Programmlauf wird darin ein Laufordner mit "Alle_Mails" und "Auswahl_meinGPT" angelegt.
+  "ExportPath": "%USERPROFILE%\\Downloads\\Mail_Export",
 
   // Namensmuster des Laufordners (.NET-Datumsformat), z. B. "'Mailexport'_yyyyMMdd_HHmmss".
   // Fester Text muss in einfachen Hochkommas stehen (sonst wird z. B. das "t" als AM/PM-Formatzeichen gelesen).
@@ -60,6 +60,19 @@
   // Textdateien mit UTF-8-BOM schreiben (empfohlen: Windows-Editoren erkennen Umlaute sicher).
   "Utf8Bom": true,
 
-  // Vorbelegung der Checkbox "Exportordner beim Schliessen im Explorer oeffnen".
+  // Zitierte Antwort-/Weiterleitungsverlaeufe und technische Artefakte fuer meinGPT entfernen.
+  "StripQuotedHistory": true,
+
+  // Wiederholte identische Firmen-/Signaturbloecke ab der 2. Mail in "Auswahl_meinGPT" kuerzen
+  // (persoenliche Grussformel und Name bleiben in jeder Mail erhalten).
+  "DeduplicateSignatures": true,
+
+  // Mindestlaenge des bereinigten eigenen Mailtexts in Zeichen fuer "Auswahl_meinGPT".
+  "MinBodyChars": 40,
+
+  // Maximale Anzahl Mails im Ordner "Auswahl_meinGPT" (Standard: 40, 0 = unbegrenzt).
+  "MaxSelectedMails": 40,
+
+  // Vorbelegung der Checkbox "Auswahlordner beim Schliessen im Explorer oeffnen".
   "AutoOpenExportFolders": true
 }

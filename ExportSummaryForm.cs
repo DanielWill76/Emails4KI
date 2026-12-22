@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -8,7 +7,6 @@ using System.Windows.Forms;
 public sealed class ExportSummaryForm : Form
 {
     private readonly ExportSummary summary;
-    private readonly string baseExportPath;
     private readonly string? logPath;
     private readonly CheckBox? chkOpenFolderOnClose;
     private bool folderAlreadyOpened;
@@ -18,16 +16,17 @@ public sealed class ExportSummaryForm : Form
 
     public ExportSummaryForm(
         ExportSummary summary,
-        string baseExportPath,
         string? logPath,
         bool defaultAutoOpenFolders)
     {
         this.summary = summary;
-        this.baseExportPath = baseExportPath;
         this.logPath = logPath;
 
         bool hasIssues = summary.Issues.Count > 0;
-        bool hasFolders = !string.IsNullOrEmpty(summary.RunFolder) && Directory.Exists(summary.RunFolder);
+        string targetOpenFolder = summary.PreferredOpenFolder;
+        bool hasFolders = !string.IsNullOrEmpty(targetOpenFolder) && Directory.Exists(targetOpenFolder);
+        bool opensSelectedFolder = !string.IsNullOrEmpty(summary.SelectedFolder) &&
+                                   string.Equals(targetOpenFolder, summary.SelectedFolder, StringComparison.OrdinalIgnoreCase);
 
         Text = "Emails4KI – Ergebnis";
         Icon = Program.LoadAppIcon();
@@ -35,8 +34,8 @@ public sealed class ExportSummaryForm : Form
         FormBorderStyle = hasIssues ? FormBorderStyle.Sizable : FormBorderStyle.FixedDialog;
         MaximizeBox = hasIssues;
         MinimizeBox = false;
-        MinimumSize = new Size(560, hasIssues ? 430 : 300);
-        ClientSize = new Size(hasIssues ? 680 : 540, hasIssues ? 470 : 300);
+        MinimumSize = new Size(620, hasIssues ? 470 : 355);
+        ClientSize = new Size(hasIssues ? 700 : 620, hasIssues ? 500 : 355);
         Font = new Font("Segoe UI", 9.5f);
 
         var root = new TableLayoutPanel
@@ -99,23 +98,42 @@ public sealed class ExportSummaryForm : Form
             ColumnCount = 2,
             Padding = new Padding(0, 6, 0, 10)
         };
-        statsTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 75));
-        statsTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        statsTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54));
+        statsTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46));
 
-        AddStatRow(statsTable, "Einträge verarbeitet:", summary.TotalDocuments.ToString());
+        if (!string.IsNullOrWhiteSpace(summary.SourceName))
+            AddStatRow(statsTable, "Quelle:", summary.SourceName);
+
+        AddStatRow(statsTable, "Elemente verarbeitet:", summary.TotalDocuments.ToString());
         AddStatRow(
             statsTable,
-            "E-Mails exportiert (TXT):",
-            summary.ExportedFiles != summary.ExportedDocuments
-                ? $"{summary.ExportedDocuments} ({summary.ExportedFiles} Dateien)"
-                : summary.ExportedDocuments.ToString(),
+            "Konvertierte E-Mails (Alle_Mails):",
+            summary.ExportedFiles != summary.ExportedDocuments && summary.ExportedDocuments > 0
+                ? $"{summary.ExportedFiles} ({summary.ExportedDocuments} Einträge)"
+                : summary.ExportedFiles.ToString());
+        AddStatRow(
+            statsTable,
+            "Für meinGPT ausgewählt (Auswahl_meinGPT):",
+            summary.SelectedFiles.ToString(),
             highlightBold: true);
-        AddStatRow(statsTable, "Wegen Löschmarkierung übersprungen:", summary.TotalSkippedDelete.ToString());
+
+        if (summary.TotalFilteredFromSelection > 0)
+        {
+            string reasons = summary.FormatFilterReasonsSummary();
+            string filterText = string.IsNullOrEmpty(reasons)
+                ? summary.TotalFilteredFromSelection.ToString()
+                : $"{summary.TotalFilteredFromSelection} ({reasons})";
+            AddStatRow(statsTable, "Nur in Alle_Mails belassen:", filterText, Color.DarkSlateGray);
+        }
+
+        if (summary.TotalSkippedDelete > 0)
+            AddStatRow(statsTable, "Wegen Löschmarkierung übersprungen:", summary.TotalSkippedDelete.ToString());
 
         if (summary.SkippedNonDocuments > 0)
-            AddStatRow(statsTable, "Ordner / Register übersprungen:", summary.SkippedNonDocuments.ToString(), Color.DarkOrange);
+            AddStatRow(statsTable, "Ordner / Nicht-E-Mail-Elemente übersprungen:", summary.SkippedNonDocuments.ToString(), Color.DarkOrange);
 
-        AddStatRow(statsTable, "Einträge ohne Dateiinhalt:", summary.EmptyDocuments.ToString());
+        if (summary.EmptyDocuments > 0)
+            AddStatRow(statsTable, "Einträge ohne eigenen Textinhalt:", summary.EmptyDocuments.ToString());
 
         if (summary.UnsupportedDocuments > 0)
             AddStatRow(statsTable, "Nicht unterstütztes Dateiformat:", summary.UnsupportedDocuments.ToString(), Color.DarkOrange);
@@ -161,8 +179,8 @@ public sealed class ExportSummaryForm : Form
                 GridLines = true
             };
             listView.Columns.Add("Typ", 86);
-            listView.Columns.Add("Dokument", 210);
-            listView.Columns.Add("Meldung", 330);
+            listView.Columns.Add("Element", 210);
+            listView.Columns.Add("Meldung", 350);
 
             foreach (var issue in summary.Issues)
             {
@@ -203,9 +221,13 @@ public sealed class ExportSummaryForm : Form
 
         if (hasFolders)
         {
+            string chkText = opensSelectedFolder
+                ? "Auswahlordner (Auswahl_meinGPT) beim Schließen automatisch im Explorer öffnen"
+                : "Exportordner beim Schließen automatisch im Explorer öffnen";
+
             chkOpenFolderOnClose = new CheckBox
             {
-                Text = "Exportordner beim Schließen automatisch im Explorer öffnen",
+                Text = chkText,
                 AutoSize = true,
                 Checked = defaultAutoOpenFolders,
                 Margin = new Padding(0, 0, 0, 10)
@@ -239,8 +261,8 @@ public sealed class ExportSummaryForm : Form
 
         var btnOpenFolders = new Button
         {
-            Text = "Exportordner öffnen",
-            Size = new Size(155, 32),
+            Text = opensSelectedFolder ? "Auswahlordner öffnen" : "Exportordner öffnen",
+            Size = new Size(165, 32),
             Enabled = hasFolders
         };
         btnOpenFolders.Click += (_, _) =>
@@ -248,7 +270,7 @@ public sealed class ExportSummaryForm : Form
             folderAlreadyOpened = true;
             if (chkOpenFolderOnClose != null)
                 chkOpenFolderOnClose.Checked = false;
-            Program.OpenExportFolder(summary.RunFolder);
+            Program.OpenExportFolder(targetOpenFolder);
         };
 
         buttonFlow.Controls.Add(btnClose);
@@ -332,4 +354,3 @@ public sealed class ExportSummaryForm : Form
         }
     }
 }
-

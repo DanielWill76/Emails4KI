@@ -6,12 +6,12 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.0.1</Version>
-    <AssemblyVersion>1.0.1.0</AssemblyVersion>
-    <FileVersion>1.0.1.0</FileVersion>
+    <Version>1.2.1</Version>
+    <AssemblyVersion>1.2.1.0</AssemblyVersion>
+    <FileVersion>1.2.1.0</FileVersion>
     <ApplicationIcon>AppIcon.ico</ApplicationIcon>
     <Product>Emails4KI</Product>
-    <Description>E-Mail-Export aus enaio (eml/msg) als UTF-8-Textdateien fuer die KI-Weiterverarbeitung</Description>
+    <Description>E-Mail-Export aus enaio und Outlook (eml/msg) als UTF-8-Textdateien fuer die KI-Weiterverarbeitung</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,6 +23,10 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Configuration" Version="10.0.0" />
     <PackageReference Include="MimeKit" Version="5.0.0" />
     <PackageReference Include="MsgReader" Version="6.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Emails4KI.Tests" />
   </ItemGroup>
 
   <ItemGroup>

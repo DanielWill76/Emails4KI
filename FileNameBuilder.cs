@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -24,23 +24,54 @@ public static class FileNameBuilder
         return set;
     }
 
-    public static string BuildMailName(int number, DateTimeOffset? date, string? subject, int maxLength, string extension = ".txt")
+    /// <summary>
+    /// Baut den Dateinamen im Schema "&lt;Absender&gt;_&lt;JJJJMMTT&gt;_&lt;Betreff&gt;.txt",
+    /// damit E-Mails im Explorer automatisch nach Absender und Datum gruppiert werden.
+    /// </summary>
+    public static string BuildMailName(string? sender, DateTimeOffset? date, string? subject, int maxLength, string extension = ".txt")
     {
         string cleanExt = SanitizeExtension(extension);
-        string prefix = $"{number:D4}_{(date.HasValue ? date.Value.ToString("yyyyMMdd") : "ohne-Datum")}_";
-        string subj = Sanitize(subject, "ohne-Betreff");
-
         int effectiveMax = maxLength >= 20 ? maxLength : 140;
+
+        string cleanSender = Sanitize(sender, "Unbekannt");
+        if (cleanSender.Length > 36)
+            cleanSender = cleanSender[..36].TrimEnd('.', ' ', '_', '~');
+        if (string.IsNullOrWhiteSpace(cleanSender))
+            cleanSender = "Unbekannt";
+
+        string datePart = date.HasValue
+            ? date.Value.ToLocalTime().ToString("yyyyMMdd")
+            : "ohne-Datum";
+
+        string prefix = $"{cleanSender}_{datePart}_";
+
+        // Falls effectiveMax extrem klein konfiguriert ist, Absenderanteil passend kürzen
+        int maxPrefix = Math.Max(12, effectiveMax - cleanExt.Length - 5);
+        if (prefix.Length > maxPrefix)
+        {
+            int allowedSender = Math.Max(3, maxPrefix - datePart.Length - 2);
+            if (cleanSender.Length > allowedSender)
+                cleanSender = cleanSender[..allowedSender].TrimEnd('.', ' ', '_', '~');
+            if (string.IsNullOrWhiteSpace(cleanSender))
+                cleanSender = "Mail";
+            prefix = $"{cleanSender}_{datePart}_";
+        }
+
+        string subj = Sanitize(subject, "ohne-Betreff");
         int maxSubject = Math.Max(1, effectiveMax - prefix.Length - cleanExt.Length);
         if (subj.Length > maxSubject)
         {
             subj = subj[..maxSubject].TrimEnd('.', ' ', '_', '~');
             if (string.IsNullOrWhiteSpace(subj))
-                subj = "ohne-Betreff";
+            {
+                const string fallbackSubj = "ohne-Betreff";
+                subj = fallbackSubj.Length <= maxSubject ? fallbackSubj : fallbackSubj[..maxSubject].TrimEnd('-');
+            }
         }
 
         return EscapeReservedWindowsName($"{prefix}{subj}") + cleanExt;
     }
+
     public static string Sanitize(string? name, string fallback = "Dokument")
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -113,7 +144,7 @@ public static class FileNameBuilder
     public static void CopyFileSafe(string sourceFile, string targetFile)
     {
         if (!File.Exists(sourceFile))
-            throw new FileNotFoundException($"Quelldatei aus enaio wurde nicht gefunden: {sourceFile}", sourceFile);
+            throw new FileNotFoundException($"Quelldatei wurde nicht gefunden: {sourceFile}", sourceFile);
 
         File.Copy(sourceFile, targetFile, true);
 
@@ -130,6 +161,7 @@ public static class FileNameBuilder
         ClearReadOnlyAttribute(path);
         File.Delete(path);
     }
+
     private static void ClearReadOnlyAttribute(string filePath)
     {
         try
@@ -178,4 +210,3 @@ public static class FileNameBuilder
         return name;
     }
 }
-

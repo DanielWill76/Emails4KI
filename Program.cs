@@ -1,8 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Threading;
 using System.Windows.Forms;
 
 class Program
@@ -16,6 +16,18 @@ class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+
+        // Doppelstart-Schutz (verhindert parallele COM-Zugriffe bei Doppelklick auf Netzlaufwerk)
+        using var singleInstanceMutex = new Mutex(initiallyOwned: true, @"Local\Emails4KI_SingleInstance", out bool createdNew);
+        if (!createdNew)
+        {
+            MessageBox.Show(
+                "Emails4KI wird bereits ausgeführt.\n\nBitte warten Sie, bis der laufende Export abgeschlossen ist.",
+                "Emails4KI",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+            return 0;
+        }
 
         Logger.EnableConsoleOutput = false;
 
@@ -41,11 +53,11 @@ class Program
             string rawVersion = Assembly.GetExecutingAssembly()
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                 ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString()
-                ?? "1.0.0";
+                ?? "1.2.0";
             string appVersion = rawVersion.Split('+')[0];
 
             Logger.Log($"Emails4KI v{appVersion} (GUI) – Export gestartet.");
-            Logger.Log($"Konfiguration ({ExportConfig.ConfigFileName}): ExportPath='{config.ExportPath}', DeleteFlagField='{config.DeleteFlagField}', MaxFileNameLength={config.MaxFileNameLength}");
+            Logger.Log($"Konfiguration ({ExportConfig.ConfigFileName}): ExportPath='{config.ExportPath}', MaxSelectedMails={config.MaxSelectedMails}, MinBodyChars={config.MinBodyChars}, Utf8Bom={config.Utf8Bom}");
             Logger.Log("--------------------------------------------------");
 
             ExportExecutionResult executionResult;
@@ -58,10 +70,27 @@ class Program
             if (executionResult.FatalError != null)
                 throw executionResult.FatalError;
 
-            if (executionResult.NoDocumentsSelected || executionResult.Summary == null)
+            if (executionResult.CancelledByUser)
+                return 0;
+
+            if (executionResult.InvalidParameterConfig)
             {
                 MessageBox.Show(
-                    "Es wurden keine Dokumente im enaio Client ausgewählt.\n\nBitte markieren Sie zuerst die gewünschten Dokumente und starten Sie das Programm erneut.",
+                    "Die vom enaio Client übergebenen Parameter enthalten keine gültigen Objekt-IDs.\n\nBitte prüfen Sie in der Zusatzprogramm-Einrichtung, ob der Übergabeparameter %i eingetragen ist.",
+                    "Emails4KI – Ungültige Übergabe",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return 2;
+            }
+
+            if (executionResult.NoDocumentsSelected || executionResult.Summary == null)
+            {
+                string newOutlookHint = executionResult.NewOutlookDetected
+                    ? "\n\nHinweis: Das neue Outlook (olk.exe) unterstützt keinen direkten Export. Bitte nutzen Sie das klassische Outlook oder exportieren Sie die E-Mails aus dem enaio Client."
+                    : "";
+
+                MessageBox.Show(
+                    $"Es wurden weder im enaio Client noch im klassischen Outlook Elemente ausgewählt.\n\nBitte markieren Sie zuerst die gewünschten E-Mails und starten Sie das Programm erneut.{newOutlookHint}",
                     "Emails4KI",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
@@ -75,12 +104,9 @@ class Program
             {
                 int newCount = summary.CreatedFiles.Count;
                 string fileWord = newCount == 1 ? "neu erstellte Datei" : "neu erstellte Dateien";
-                string existingHint = summary.ExportedFiles > newCount
-                    ? "\n\nHinweis: Bereits zuvor vorhandene Dateien bleiben unberührt."
-                    : "";
 
                 var cleanupChoice = MessageBox.Show(
-                    $"Der Export wurde abgebrochen.\n\nSollen die {newCount} in diesem Durchlauf {fileWord} (sowie dadurch leere Ordner) wieder entfernt werden?{existingHint}",
+                    $"Der Export wurde abgebrochen.\n\nSollen die {newCount} in diesem Durchlauf {fileWord} (sowie dadurch leere Ordner) wieder entfernt werden?",
                     "Emails4KI – Aufräumen",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question,
@@ -90,19 +116,24 @@ class Program
                     ExportRunner.CleanupCreatedArtifacts(summary);
             }
 
+            string targetFolder = summary.PreferredOpenFolder;
+            bool canAutoOpen = config.AutoOpenExportFolders &&
+                               !summary.WasCancelled &&
+                               !string.IsNullOrWhiteSpace(targetFolder) &&
+                               Directory.Exists(targetFolder);
+
             bool shouldOpenFolders;
             using (var summaryForm = new ExportSummaryForm(
                 summary,
-                config.ExportPath,
                 Logger.CurrentLogPath,
-                defaultAutoOpenFolders: config.AutoOpenExportFolders && !summary.WasCancelled))
+                defaultAutoOpenFolders: canAutoOpen))
             {
                 summaryForm.ShowDialog();
                 shouldOpenFolders = summaryForm.ShouldOpenExportFoldersOnClose;
             }
 
             if (shouldOpenFolders)
-                OpenExportFolder(summary.RunFolder);
+                OpenExportFolder(summary.PreferredOpenFolder);
 
             return summary.FailedDocuments > 0 ? 1 : 0;
         }
@@ -131,19 +162,22 @@ class Program
     {
         Logger.Log(summary.WasCancelled ? "Export abgebrochen." : "Export abgeschlossen.");
         Logger.Log("--------------------------------------------------");
-        Logger.Log($"Einträge für die Verarbeitung: {summary.TotalDocuments}");
-        Logger.Log($"Dokumente exportiert: {summary.ExportedDocuments} (Dateien: {summary.ExportedFiles})");
+        Logger.Log($"Elemente für die Verarbeitung: {summary.TotalDocuments}");
+        Logger.Log($"Konvertiert (Alle_Mails): {summary.ExportedFiles} Datei(en) aus {summary.ExportedDocuments} Eintrag/Einträgen");
+        Logger.Log($"Ausgewählt (Auswahl_meinGPT): {summary.SelectedFiles} Datei(en)");
+        if (summary.TotalFilteredFromSelection > 0)
+            Logger.Log($"Nur in Alle_Mails belassen: {summary.TotalFilteredFromSelection} ({summary.FormatFilterReasonsSummary()})");
         Logger.Log($"Übersprungen (Löschmarkierung Feld): {summary.SkippedDeleteFlag}");
         Logger.Log($"Übersprungen (enaio Löschvormerkung): {summary.SkippedSystemDelete}");
         if (summary.SkippedNonDocuments > 0)
-            Logger.LogWarning($"Übersprungen (Ordner/Register): {summary.SkippedNonDocuments}");
-        Logger.Log($"Dokumente ohne Inhalt: {summary.EmptyDocuments}");
+            Logger.LogWarning($"Übersprungen (Ordner/Register/Nicht-Mail): {summary.SkippedNonDocuments}");
+        Logger.Log($"Elemente ohne eigenen Textinhalt: {summary.EmptyDocuments}");
         if (summary.UnsupportedDocuments > 0)
-            Logger.LogWarning($"Dokumente mit nicht unterstütztem Dateiformat: {summary.UnsupportedDocuments}");
+            Logger.LogWarning($"Elemente mit nicht unterstütztem Dateiformat: {summary.UnsupportedDocuments}");
         if (summary.FailedDocuments > 0)
-            Logger.LogError($"Dokumente mit Fehlern: {summary.FailedDocuments}");
+            Logger.LogError($"Elemente mit Fehlern: {summary.FailedDocuments}");
         else
-            Logger.Log($"Dokumente mit Fehlern: {summary.FailedDocuments}");
+            Logger.Log($"Elemente mit Fehlern: {summary.FailedDocuments}");
         Logger.Log("--------------------------------------------------");
     }
 
@@ -179,4 +213,3 @@ class Program
         }
     }
 }
-

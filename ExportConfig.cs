@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
@@ -18,14 +19,19 @@ public class ExportConfig
 
     public string ExportPath { get; set; } = "";
     public string RunFolderPattern { get; set; } = "'Mailexport'_yyyyMMdd_HHmmss";
+
     // Buchstaben wie "t" sind Formatzeichen (AM/PM) und Text muss daher in Hochkommas stehen
-    public string FormatRunFolderName(DateTime now) => now.ToString(RunFolderPattern, System.Globalization.CultureInfo.InvariantCulture);
+    public string FormatRunFolderName(DateTime now) => now.ToString(RunFolderPattern, CultureInfo.InvariantCulture);
 
     public string DeleteFlagField { get; set; } = "zahl1";
     public Dictionary<string, string> DeleteFlagFieldByType { get; set; } = new();
     public bool CheckSystemDeleteFlag { get; set; } = true;
     public int MaxFileNameLength { get; set; } = 140;
     public bool Utf8Bom { get; set; } = true;
+    public bool StripQuotedHistory { get; set; } = true;
+    public bool DeduplicateSignatures { get; set; } = true;
+    public int MinBodyChars { get; set; } = 40;
+    public int MaxSelectedMails { get; set; } = 40;
     public bool AutoOpenExportFolders { get; set; } = true;
     public LoggingSettings FileLogging { get; set; } = new();
 
@@ -87,6 +93,12 @@ public class ExportConfig
         if (config.MaxFileNameLength < 20)
             config.MaxFileNameLength = 20;
 
+        if (config.MinBodyChars < 0)
+            config.MinBodyChars = 0;
+
+        if (config.MaxSelectedMails < 0)
+            config.MaxSelectedMails = 0;
+
         config.FileLogging ??= new LoggingSettings();
         if (string.IsNullOrWhiteSpace(config.FileLogging.Directory))
             config.FileLogging.Directory = LoggingSettings.DefaultDirectory;
@@ -96,10 +108,9 @@ public class ExportConfig
         if (string.IsNullOrWhiteSpace(config.RunFolderPattern))
             config.RunFolderPattern = "'Mailexport'_yyyyMMdd_HHmmss";
         else
-            _ = DateTime.Now.ToString(config.RunFolderPattern);
+            _ = DateTime.Now.ToString(config.RunFolderPattern, CultureInfo.InvariantCulture);
 
         config.DeleteFlagFieldByType ??= new Dictionary<string, string>();
         return config;
     }
 }
-

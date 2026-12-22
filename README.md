@@ -1,28 +1,27 @@
-﻿# Emails4KI
+# Emails4KI
 
-**Emails4KI** ist ein Zusatzprogramm für den **enaio® Client** (.NET 10, WinForms). Es exportiert die in der Trefferliste markierten E-Mails (`.eml` / `.msg` / `.ima` / `.mim`) und wandelt sie in schlanke **UTF-8-Textdateien** um. Die Texte dienen als Stilvorlage für einen Skill in der **meinGPT-Plattform**.
+**Emails4KI** (v1.2.1) ist ein Desktop- und Zusatzprogramm für den **enaio® Client** sowie **Outlook (classic)** (.NET 10, WinForms). Es exportiert markierte E-Mails (`.eml` / `.msg` / `.ima` / `.mim`), bereinigt sie von fremden Zitatverläufen und technischem Ballast und stellt sie als schlanke **UTF-8-Textdateien** für den Skill `e-mail-stil-vorlagen` in **meinGPT** bereit.
 
 ## Auf einen Blick
 
 | | |
 |---|---|
-| **Zweck** | E-Mails aus enaio als reinen Text bereitstellen (Kopfzeilen + Textkörper) |
-| **Eingabe** | Markierte Objekte der enaio-Trefferliste (Übergabe als `%i`-Parameter) |
-| **Ausgabe** | Pro Mail eine Datei `Nr_Datum_Betreff.txt` im Laufordner `Mailexport_yyyyMMdd_HHmmss` |
-| **Formate** | `.eml`, `.ima` (ältere enaio-Mails) und `.mim` (altes OS.5|ECM-Containerformat) über MimeKit, `.msg` (MsgReader) – **kein Outlook nötig** |
-| **Sicherheit** | Original-Mails in enaio bleiben unverändert; Arbeitskopie in `_work`, Fehlerfälle in `_fehler` |
-| **Plattform** | Windows, .NET 10 Desktop Runtime |
+| **Zweck** | E-Mails aus enaio® und Outlook (classic) bereinigt und vorselektiert als Stilvorlagen für meinGPT bereitstellen |
+| **Eingabe** | Markierte Objekte der enaio-Trefferliste (`%i` oder laufende Auswahl) und/oder markierte E-Mails in Outlook (classic) |
+| **Ausgabe** | Laufordner `Mailexport_yyyyMMdd_HHmmss` mit `Alle_Mails\` und kuratierter `Auswahl_meinGPT\` (`Absender_JJJJMMTT_Betreff.txt`) |
+| **Formate** | `.eml`, `.ima` (ältere enaio-Mails) und `.mim` (OS.5\|ECM-Container) über MimeKit; `.msg` (inkl. RTF-Fallback) über MsgReader |
+| **Sicherheit** | Originale bleiben unverändert; Doppelstartschutz (`Mutex`); Arbeitskopie in `_work`, Fehlerfälle in `_fehler` |
+| **Plattform** | Windows, .NET 10.0 Windows Desktop Runtime (x64) |
 
 ## Funktionen
 
-- **Mehrfachauswahl:** beliebig viele E-Mails in einem Lauf; Duplikate in der Übergabe werden entfernt.
-- **Qualitätsprüfung je Eintrag:** Ordner und Register werden gemeldet und übersprungen, ebenso Mails mit fachlicher Löschmarkierung (`DeleteFlagField`, je Objekttyp abweichend konfigurierbar) oder enaio-Löschvormerkung.
-- **Robuste Verarbeitung:** Ein defektes Dokument bricht den Lauf nicht ab; das Original landet in `_fehler` und wird im Ergebnisdialog gemeldet.
-- **Sinnvolle Dateinamen:** laufende Nummer, Datum und bereinigter Betreff (Windows-/Teams-/SharePoint-Zeichen entschärft, Längenbegrenzung, Kollisionsbehandlung).
-- **HTML-Mails:** Ist kein Textkörper vorhanden, wird das HTML in Text umgewandelt.
-- **Fortschritt & Abbruch:** Fortschrittsfenster mit Zählern; bei Abbruch kann das bisher Erzeugte wieder aufgeräumt werden (vorhandene Dateien bleiben unberührt).
-- **Ergebnisdialog:** Zusammenfassung, Hinweise je Eintrag, Schaltflächen zum Öffnen von Exportordner und Protokoll.
-- **Protokollierung:** tägliche Logdatei mit Aufbewahrungsfrist.
+- **Zwei Quellen, ein Ablauf:** Exportiert sowohl aus dem **enaio® Client** (als Zusatzprogramm mit `%i` oder aus der laufenden Auswahl) als auch direkt aus **Outlook (classic)**. Sind in beiden Clients Mails markiert, fragt Emails4KI nach; geschlossene Clients werden nicht ungewollt gestartet.
+- **Qualitätsprüfung je Eintrag:** Ordner, Register und Nicht-Mail-Elemente (Termine, Besprechungsanfragen) sowie Mails mit fachlicher Löschmarkierung (`DeleteFlagField`, je Objekttyp konfigurierbar) oder enaio-Löschvormerkung werden übersprungen und gemeldet.
+- **Stil-Bereinigung (`MailStyleCleaner`):** Entfernt `AW:`/`WG:`/`Re:`/`Fwd:` aus dem Betreff sowie fremde Zitatverläufe, Bild-Platzhalter (`[cid:…]`), M365-SafeLinks und Teams-Besprechungsblöcke. Fremde Empfängeradressen und Anhänge werden nicht übernommen.
+- **Kuratierte Auswahl (`Auswahl_meinGPT`):** Filtert sehr kurze Mails (`MinBodyChars`, Standard: `40`), entfernt Text-Duplikate, wählt maximal 1 Mail je Thema/Betreff (die aktuellste) und begrenzt auf `MaxSelectedMails` (Standard: `40`, ausgewogener Längen-Mix). Wiederholte identische Firmen-/Signaturblöcke werden ab der 2. Mail gekürzt – die persönliche Grußformel und der Name bleiben überall erhalten.
+- **Vollständige Ablage (`Alle_Mails`):** Alle lesbaren E-Mails des Durchlaufs bleiben zusätzlich im Unterordner `Alle_Mails\` erhalten.
+- **Sinnvolle Dateinamen:** `<Absender>_<JJJJMMTT>_<Betreff>.txt` (Windows-/Teams-/SharePoint-Zeichen entschärft, Längenbegrenzung, Kollisionsbehandlung) zur automatischen Gruppierung nach Absender und Datum.
+- **Robuste Verarbeitung & Fortschritt:** Defekte Mails brechen den Lauf nicht ab, sondern landen im Original in `_fehler`; leere Laufordner werden wieder entfernt. Fortschrittsfenster mit Abbruch- und Aufräumoption sowie Ergebnisdialog mit direktem Zugriff auf Auswahlordner und Tagesprotokoll.
 
 ## So sieht es aus
 
@@ -32,45 +31,48 @@
 
 ### Beispiel für eine erzeugte Textdatei
 
-`0001_20250307_Grüße aus Köln.txt`
+`Erika Mustermann_20261201_Einladung zum Workshop.txt`
 
 ```text
-Von: Erika Mustermann <erika.mustermann@example.org>
-An: Max Beispiel <max.beispiel@example.org>
-Cc: Team Förderung <foerderung@example.org>
-Datum: 07.03.2025 09:15
-Betreff: Grüße aus Köln
+Betreff: Einladung zum Workshop
 
 Guten Morgen Herr Beispiel,
-...
+
+vielen Dank für die schnelle Rückmeldung. Ich habe den Termin für Dienstag,
+den 8. Dezember, um 10:00 Uhr fest eingeplant und sende Ihnen vorab die
+kurze Agenda zu.
+
+Herzliche Grüße
+Erika Mustermann
 ```
 
-Die Zeile `Cc` erscheint nur, wenn Empfänger in Kopie vorhanden sind. Anhänge werden nicht exportiert.
+Antwort-Präfixe (`AW:`, `WG:`), fremde Empfängeradressen, zitierte Mailverläufe und Anhänge werden bewusst nicht übernommen.
 
 ## Voraussetzungen & Installation
 
-1. **.NET 10 Desktop Runtime** (Windows) auf dem Client.
+1. **.NET 10.0 Windows Desktop Runtime (x64)** auf dem Client *(kompatibel mit 32-Bit- und 64-Bit-enaio® Client sowie 32-Bit- und 64-Bit-Outlook classic via Out-of-Process-COM; bei reinen 32-Bit-Umgebungen alternativ `dotnet publish -c Release -r win-x86 --self-contained false`)*.
 2. Programmordner (Inhalt von `bin\Release\net10.0-windows`) auf den Client oder eine Freigabe kopieren – inklusive `Emails4KI.json` und `docs\`.
-3. `Emails4KI.exe` im enaio Client als **Zusatzprogramm** einrichten; enaio übergibt die Auswahl über den Parameter `%i`.
-4. Optional `Emails4KI.json` anpassen (siehe Konfiguration) und das Zusatzprogramm neu starten.
-
-Ohne Parameter liest das Programm die aktuelle Auswahl direkt aus dem laufenden enaio Client.
+3. Für den enaio® Client: `Emails4KI.exe` als **Zusatzprogramm** mit Parameter **`%i`** einrichten (falsche Parameter wie `%f`/`%p` werden erkannt und gemeldet).
+4. Für Outlook (classic): `Emails4KI.exe` ohne Parameter starten (z. B. per Desktop-Verknüpfung). Das neue Outlook (`olk.exe`) wird nicht unterstützt und mit einem Hinweis gemeldet.
+5. Optional `Emails4KI.json` anpassen (siehe Konfiguration); Änderungen gelten ab dem nächsten Start.
 
 ## Rückgabecodes
 
 | Code | Bedeutung |
 |---|---|
-| `0` | Lauf abgeschlossen, keine Dokumentfehler |
+| `0` | Lauf abgeschlossen ohne Dokumentfehler (oder bereits laufende Instanz / Benutzerabbruch) |
 | `1` | Lauf abgeschlossen, mindestens ein Dokument fehlgeschlagen |
-| `2` | Kritischer Fehler, Export konnte nicht durchgeführt werden |
+| `2` | Kritischer Fehler oder ungültige `%i`-Übergabekonfiguration |
 
 ## Abhängigkeiten
 
-| Paket | Verwendung |
-|---|---|
-| MimeKit 5.0.0 | Lesen von `.eml`, HTML-zu-Text |
-| MsgReader 6.2.1 | Lesen von `.msg` ohne Outlook |
-| Microsoft.Extensions.* 10.0.0 | Konfiguration (JSON + Umgebungsvariablen) und Logging |
+| Paket | Version | Verwendung |
+|---|---|---|
+| MimeKit | `5.0.0` | Lesen von `.eml`, `.ima` und `.mim`, HTML-zu-Text |
+| MsgReader | `6.2.1` | Lesen von `.msg` (inkl. RTF-Fallback) ohne Outlook |
+| Microsoft.Extensions.Configuration.* | `10.0.0` | Konfiguration (`Emails4KI.json` + Umgebungsvariablen `EMAILS4KI_`) |
+| Microsoft.Extensions.Logging.* | `10.0.0` | Strukturiertes Tagesprotokoll (`DailyFileLoggerProvider`) |
+
 ## Anleitungen
 
 | Zielgruppe | HTML | Markdown | Word |
@@ -78,7 +80,7 @@ Ohne Parameter liest das Programm die aktuelle Auswahl direkt aus dem laufenden 
 | Anwender (Fachbereich) | [HTML](docs/Anleitung_Anwender.html) | [MD](docs/Anleitung_Anwender.md) | [DOCX](docs/Anleitung_Anwender.docx) |
 | IT & Betrieb | [HTML](docs/Anleitung_IT.html) | [MD](docs/Anleitung_IT.md) | [DOCX](docs/Anleitung_IT.docx) |
 
-Der [Projektplan](docs/Projektplan.md) beschreibt Ziel, Architektur und Testplan.
+Der [Projektplan](docs/Projektplan.md) beschreibt Ziel, Architektur, Auswahlkriterien und Testplan.
 
 ## Grafischer Programmablauf
 
@@ -88,65 +90,77 @@ Der [Projektplan](docs/Projektplan.md) beschreibt Ziel, Architektur und Testplan
 
 ```mermaid
 flowchart TD
-    START["enaio-Trefferliste: E-Mails markieren"] --> RUN["Laufordner Mailexport_yyyyMMdd_HHmmss anlegen"]
-    RUN --> CHK{"Prüfung je Eintrag"}
-    CHK -->|"Ordner / Register"| NONDOC["Hinweis im Ergebnis"]
-    CHK -->|"Löschmarkierung / Löschvormerkung"| SKIP["Übersprungen"]
-    CHK -->|"OK"| GET["Dateien holen (GetFiles)"]
-    GET -->|"Fehler"| ERR1["Fehler im Ergebnis"]
-    GET -->|"keine .eml/.msg/.ima/.mim"| WARN["Warnung, übersprungen"]
-    GET -->|"Mail"| COPY["Kopie in _work"]
-    COPY --> READ["Lesen: MimeKit / MsgReader"]
-    READ -->|"OK"| TXT[("Nr_Datum_Betreff.txt im Laufordner")]
-    READ -->|"Fehler"| FEHLER[("Original nach _fehler")]
-    TXT --> CLEAN["_work entfernen"]
-    FEHLER --> CLEAN
-    CLEAN --> DLG["Ergebnisdialog"]
+    START["enaio (%i / Auswahl) oder Outlook (classic)"] --> CHK{"Prüfung je Element"}
+    CHK -->|"Ordner / Register / Termin / Löschflag"| SKIP["Überspringen & Hinweis"]
+    CHK -->|"Mail"| READ["Lesen (.eml/.ima/.mim/.msg) & Stil-Bereinigung"]
+    READ -->|"Defekt"| ERR["Original nach _fehler"]
+    READ -->|"OK"| ALL[("Alle_Mails: Absender_Datum_Betreff.txt")]
+    ALL --> SEL{"Zielführend für meinGPT?<br/>(>= 40 Zeichen, kein Duplikat,<br/>1x je Betreff, max. 40)"}
+    SEL -->|"Ja + Signatur-Deduplizierung"| GPT[("Auswahl_meinGPT: kuratierte TXTs")]
+    SEL -->|"Nein"| INFO["Bleibt nur in Alle_Mails (Hinweis im Dialog)"]
+    ERR --> DLG["Ergebnisdialog & Öffnen von Auswahl_meinGPT"]
+    GPT --> DLG
+    INFO --> DLG
 ```
 
 ```text
-enaio-Trefferliste
+enaio® Client (%i / Auswahl) oder Outlook (classic)
         |
         v
-%USERPROFILE%\Downloads\enaio_export\
-  \-- Mailexport_yyyyMMdd_HHmmss\     <- Laufordner
-        |-- _work\                <- Arbeitskopien (wird immer entfernt)
-        |-- _fehler\              <- nicht konvertierbare Originale
-        \-- 0001_20250307_Betreff.txt   <- Ergebnis (UTF-8)
+%USERPROFILE%\Downloads\Mail_Export\
+  \-- Mailexport_yyyyMMdd_HHmmss\                  <- Laufordner (wird entfernt, falls leer)
+        |-- Alle_Mails\                            <- alle bereinigten Einzel-TXTs
+        |     \-- Absender_JJJJMMTT_Betreff.txt
+        |-- Auswahl_meinGPT\                       <- kuratierte Auswahl (öffnet sich automatisch)
+        |     \-- Absender_JJJJMMTT_Betreff.txt
+        |-- _work\                                 <- Arbeitskopien (wird immer entfernt)
+        \-- _fehler\                               <- nur bei nicht konvertierbaren Originalen
 
 %LOCALAPPDATA%\Emails4KI\Logs\Emails4KI-JJJJ-MM-TT.log   <- Protokoll (30 Tage)
 ```
+
 ## Ablauf
 
-1. Der Nutzer markiert E-Mails in der enaio-Trefferliste und startet das Zusatzprogramm.
-2. Pro Programmlauf entsteht ein Ordner `<ExportPath>\Mailexport_yyyyMMdd_HHmmss` (Muster über `RunFolderPattern`).
-3. Je Eintrag werden geprüft: Ordner/Register (werden gemeldet und übersprungen), fachliche Löschmarkierung (`zahl1`, je Objekttyp abweichend konfigurierbar) und enaio-Löschvormerkung.
-4. Die Mail wird in den Arbeitsordner `_work` kopiert und dort gelesen (`.eml`/`.ima`/`.mim` über MimeKit, `.msg` über MsgReader – kein Outlook nötig).
-5. Ergebnis: `Nr_Datum_Betreff.txt` (z. B. `0001_20250307_Grüße aus Köln.txt`) mit Von, An, Cc, Datum, Betreff und Textkörper (HTML wird zu Text), UTF-8 (standardmäßig mit BOM). Anhänge werden ignoriert.
-6. Die Original-Mail im Arbeitsordner wird gelöscht. Schlägt die Konvertierung fehl, wird das Original nach `_fehler` verschoben und im Ergebnisdialog gemeldet. `_work` wird am Ende immer entfernt.
+1. Der Nutzer markiert E-Mails in enaio® oder im klassischen Outlook und startet Emails4KI (per Zusatzprogramm `%i` oder direkt). Ein lokaler `Mutex` verhindert Doppelstarts.
+2. Pro Lauf entsteht ein Ordner `<ExportPath>\Mailexport_yyyyMMdd_HHmmss` (`RunFolderPattern`) mit `Alle_Mails\` und `Auswahl_meinGPT\`.
+3. Je Eintrag werden geprüft: Ordner, Register, Nicht-Mail-Elemente (Termine), fachliche Löschmarkierung (`DeleteFlagField`) und enaio-Löschvormerkung.
+4. Die Mail wird über `_work\` eingelesen (`.eml`/`.ima`/`.mim` per MimeKit, `.msg` per MsgReader), vom Zitatverlauf und technischen Artefakten bereinigt (`MailStyleCleaner`) und als `<Absender>_<JJJJMMTT>_<Betreff>.txt` (UTF-8) in `Alle_Mails\` gespeichert.
+5. Anschließend erstellt Emails4KI in `Auswahl_meinGPT\` die kuratierte Auswahl (Mindestlänge, keine Duplikate, 1 Mail je Thema, max. `MaxSelectedMails`, Signatur-Deduplizierung ab der 2. Mail).
+6. Nicht konvertierbare Originale landen in `_fehler\`. `_work\` und komplett leere Laufordner werden am Ende entfernt; der Ergebnisdialog öffnet standardmäßig `Auswahl_meinGPT\`.
 
 ## Projektstruktur
 
-- `Emails4KI.sln` / `Emails4KI.csproj` – Hauptprojekt (.NET 10 Windows / WinForms)
-- `MailToTextConverter.cs` – Einlesen von eml/msg und Textformatierung
-- `ExportRunner.cs` – Ablaufsteuerung (Laufordner, Prüfungen, Konvertierung, Fehlerordner)
-- `Emails4KI.json` – Konfiguration (Umgebungsvariablen-Präfix: `EMAILS4KI_`)
-- `tests/Emails4KI.Tests/` – Automatisierte Tests
+- `Emails4KI.sln` / `Emails4KI.csproj` – Hauptprojekt (.NET 10 Windows / WinForms, v1.2.1)
+- `Program.cs` – Start, Single-Instance-Mutex, Fehlerbehandlung, Rückgabecodes
+- `ExportProgressForm.cs` / `ExportSummaryForm.cs` – Fortschrittsfenster (STA-Worker), Quellenwahl und Ergebnisdialog
+- `ExportRunner.cs` – Zweistufiger Export (`Alle_Mails` + Kuratierung nach `Auswahl_meinGPT`, Fehlerordner, Cleanup)
+- `EnaioClient.cs` / `OutlookClient.cs` – COM-Automation (Late Binding) hinter `IEnaioClient`
+- `ParameterParser.cs` – `%i`-Datei- und Direktparameter-Parser inkl. Fehlererkennung für `%f`/`%p`/`%o`/`%g`
+- `MailToTextConverter.cs` / `MailStyleCleaner.cs` – Mail-Parsing (`.eml`/`.ima`/`.mim`/`.msg`), Textbereinigung, Signatur-Deduplizierung und Auswahlkriterien
+- `FileNameBuilder.cs` – Dateinamen `<Absender>_<JJJJMMTT>_<Betreff>.txt`, Zeichenbereinigung, Kollisionsschutz
+- `ExportConfig.cs` / `LoggingSettings.cs` / `Logger.cs` / `DailyFileLoggerProvider.cs` – Konfiguration (`Emails4KI.json`) und Tagesprotokoll
+- `docs/` – Anleitungen (HTML/MD/DOCX), Ablaufgrafiken (SVG), Screenshots und `Projektplan.md`
+- `tests/Emails4KI.Tests/` – Automatisierte Offline-Unit-Tests und optionaler Live-Test
 
 ## Konfiguration (`Emails4KI.json`)
 
-Alle Werte können über Umgebungsvariablen mit dem Präfix `EMAILS4KI_` überschrieben werden (z. B. `EMAILS4KI_FileLogging__Directory`).
+Alle Werte können über Umgebungsvariablen mit dem Präfix `EMAILS4KI_` überschrieben werden (z. B. `EMAILS4KI_FileLogging__Directory` oder `EMAILS4KI_MaxSelectedMails`).
 
 | Schlüssel | Bedeutung |
 |---|---|
-| `ExportPath` | Basisordner für die Laufordner |
-| `RunFolderPattern` | Datumsmuster des Laufordners, Festtext in Hochkommas, z. B. `'Mailexport'_yyyyMMdd_HHmmss` |
-| `DeleteFlagField` | Löschfeld der E-Mail-Objekte (Standard `zahl1`) |
-| `DeleteFlagFieldByType` | Abweichendes Löschfeld je Objekttyp-ID, z. B. für weitere Archive |
-| `CheckSystemDeleteFlag` | enaio-Löschvormerkung prüfen |
-| `MaxFileNameLength` | Maximale Dateinamenlänge |
-| `Utf8Bom` | Textdateien mit UTF-8-BOM schreiben |
-| `AutoOpenExportFolders` | Laufordner nach dem Export im Explorer öffnen |
+| `ExportPath` | Gemeinsamer Basisordner (Standard: `%USERPROFILE%\Downloads\Mail_Export`) |
+| `RunFolderPattern` | Datumsmuster des Laufordners, Festtext in Hochkommas (Standard: `'Mailexport'_yyyyMMdd_HHmmss`) |
+| `DeleteFlagField` | Fachliches enaio-Löschfeld (Standard: `zahl1`) |
+| `DeleteFlagFieldByType` | Abweichendes Löschfeld je Objekttyp-ID, z. B. `{ "65537": "zahl2" }` |
+| `CheckSystemDeleteFlag` | enaio-Löschvormerkung prüfen (`CheckObjectAccess = 8`, Standard: `true`) |
+| `MaxFileNameLength` | Maximale Dateinamenlänge inkl. Endung (Standard: `140`, mind. `20`) |
+| `Utf8Bom` | Textdateien mit UTF-8-BOM schreiben (Standard: `true`) |
+| `StripQuotedHistory` | Zitierte Verläufe, SafeLinks, Teams-Blöcke und Bild-Platzhalter entfernen (Standard: `true`) |
+| `DeduplicateSignatures` | Wiederholte identische Firmen-/Signaturblöcke ab 2. Mail in `Auswahl_meinGPT` kürzen (Standard: `true`) |
+| `MinBodyChars` | Mindestlänge des bereinigten eigenen Mailtexts in Zeichen für `Auswahl_meinGPT` (Standard: `40`) |
+| `MaxSelectedMails` | Maximale Anzahl Mails in `Auswahl_meinGPT` (Standard: `40`, `0` = unbegrenzt) |
+| `AutoOpenExportFolders` | Auswahlordner nach dem Export automatisch im Explorer öffnen (Standard: `true`) |
+| `FileLogging.Directory` / `RetentionDays` | Logverzeichnis (`%LOCALAPPDATA%\Emails4KI\Logs`) und Aufbewahrungsdauer (Standard: `30` Tage) |
 
 - **Standard-Logverzeichnis:** `%LOCALAPPDATA%\Emails4KI\Logs`
 - **Logdatei:** `Emails4KI-JJJJ-MM-TT.log` (Aufbewahrung standardmäßig 30 Tage)

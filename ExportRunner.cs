@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 
 public enum ExportIssueKind
@@ -31,9 +32,17 @@ public class ExportProgressInfo
 
 public class ExportSummary
 {
+    public string SourceName { get; set; } = "";
     public int TotalDocuments { get; set; }
     public int ExportedDocuments { get; set; }
     public int ExportedFiles { get; set; }
+    public int SelectedFiles { get; set; }
+
+    public int FilteredTooShort { get; set; }
+    public int FilteredDuplicates { get; set; }
+    public int FilteredSameTopic { get; set; }
+    public int FilteredOverLimit { get; set; }
+
     public int SkippedDeleteFlag { get; set; }
     public int SkippedSystemDelete { get; set; }
     public int SkippedNonDocuments { get; set; }
@@ -45,15 +54,49 @@ public class ExportSummary
     public bool WasCleanedUp { get; set; }
     public int CleanedUpFiles { get; set; }
     public int CleanedUpDirectories { get; set; }
+
     public string RunFolder { get; set; } = "";
+    public string AllMailsFolder { get; set; } = "";
+    public string SelectedFolder { get; set; } = "";
     public string ErrorFolder { get; set; } = "";
     public int FilesMovedToErrorFolder { get; set; }
+
     public List<string> CreatedFiles { get; } = new();
     public List<string> CreatedDirectories { get; } = new();
     public List<ExportIssue> Issues { get; } = new();
 
     public int TotalSkippedDelete => SkippedDeleteFlag + SkippedSystemDelete;
+    public int TotalFilteredFromSelection => FilteredTooShort + FilteredDuplicates + FilteredSameTopic + FilteredOverLimit;
     public bool HasWarningsOrErrors => FailedDocuments > 0 || SkippedNonDocuments > 0 || Issues.Count > 0;
+
+    /// <summary>
+    /// Bevorzugt den kuratierten Ordner "Auswahl_meinGPT"; fällt auf "Alle_Mails" bzw. den Laufordner zurück.
+    /// </summary>
+    public string PreferredOpenFolder
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(SelectedFolder) && Directory.Exists(SelectedFolder))
+                return SelectedFolder;
+            if (!string.IsNullOrWhiteSpace(AllMailsFolder) && Directory.Exists(AllMailsFolder))
+                return AllMailsFolder;
+            return RunFolder;
+        }
+    }
+
+    public string FormatFilterReasonsSummary()
+    {
+        var parts = new List<string>();
+        if (FilteredTooShort > 0)
+            parts.Add($"{FilteredTooShort} zu kurz");
+        if (FilteredSameTopic > 0)
+            parts.Add($"{FilteredSameTopic} gleiches Thema");
+        if (FilteredDuplicates > 0)
+            parts.Add($"{FilteredDuplicates} Duplikat{(FilteredDuplicates == 1 ? "" : "e")}");
+        if (FilteredOverLimit > 0)
+            parts.Add($"{FilteredOverLimit} über Limit");
+        return string.Join(", ", parts);
+    }
 }
 
 public class ExportRunner
@@ -79,13 +122,20 @@ public class ExportRunner
         string runFolder = Path.Combine(config.ExportPath, config.FormatRunFolderName(DateTime.Now));
         runFolder = ResolveUniqueDirectory(runFolder);
         string workFolder = Path.Combine(runFolder, "_work");
+        string allMailsFolder = Path.Combine(runFolder, "Alle_Mails");
+        string selectedFolder = Path.Combine(runFolder, "Auswahl_meinGPT");
         string errorFolder = Path.Combine(runFolder, "_fehler");
 
         summary.RunFolder = runFolder;
+        summary.AllMailsFolder = allMailsFolder;
+        summary.SelectedFolder = selectedFolder;
         summary.ErrorFolder = errorFolder;
+
         EnsureDirectoryTracked(workFolder, summary);
         Logger.Log($"Laufordner: {runFolder}");
 
+        var candidates = new List<PreparedMailCandidate>();
+        var utf8Encoding = new UTF8Encoding(config.Utf8Bom);
         int mailNumber = 0;
 
         try
@@ -111,7 +161,16 @@ public class ExportRunner
 
                 try
                 {
-                    ProcessDocument(doc, displayName, workFolder, runFolder, errorFolder, ref mailNumber, summary,
+                    ProcessDocument(
+                        doc,
+                        displayName,
+                        workFolder,
+                        allMailsFolder,
+                        errorFolder,
+                        utf8Encoding,
+                        ref mailNumber,
+                        candidates,
+                        summary,
                         label => ReportProgress(onProgress, current, docs.Count, label, summary));
                 }
                 catch (Exception ex)
@@ -123,10 +182,19 @@ public class ExportRunner
 
                 ReportProgress(onProgress, current, docs.Count, uiLabel, summary);
             }
+
+            if (!summary.WasCancelled && candidates.Count > 0)
+            {
+                WriteCuratedSelection(candidates, selectedFolder, utf8Encoding, summary);
+            }
         }
         finally
         {
             RemoveWorkFolder(workFolder);
+
+            // Falls keine einzige Datei im Laufordner verblieben ist (z. B. nur Ordner/gelöschte Mails markiert),
+            // den leeren Laufordner direkt wieder entfernen.
+            RemoveEmptyRunFolderIfUnused(runFolder, summary);
         }
 
         return summary;
@@ -136,13 +204,14 @@ public class ExportRunner
         EnaioDocument doc,
         string displayName,
         string workFolder,
-        string runFolder,
+        string allMailsFolder,
         string errorFolder,
+        UTF8Encoding utf8Encoding,
         ref int mailNumber,
+        List<PreparedMailCandidate> candidates,
         ExportSummary summary,
         Action<string> reportLabel)
     {
-        // Ordner/Register enthalten keine Mail – klare Meldung statt Fehler von GetFiles
         var kind = enaio.GetObjectKind(doc);
         if (kind == EnaioObjectKind.Folder || kind == EnaioObjectKind.Register)
         {
@@ -151,6 +220,15 @@ public class ExportRunner
             Logger.LogWarning($"{displayName}: {msg}");
             summary.SkippedNonDocuments++;
             AddIssue(summary, doc, displayName, ExportIssueKind.NonDocument, msg);
+            return;
+        }
+
+        if (kind == EnaioObjectKind.OtherItem)
+        {
+            const string otherMsg = "Element ist keine E-Mail (z. B. Termin, Besprechungsanfrage oder Bericht) und wurde übersprungen.";
+            Logger.LogWarning($"{displayName}: {otherMsg}");
+            summary.SkippedNonDocuments++;
+            AddIssue(summary, doc, displayName, ExportIssueKind.NonDocument, otherMsg);
             return;
         }
 
@@ -190,6 +268,7 @@ public class ExportRunner
 
         int converted = 0;
         int unsupported = 0;
+        int emptyAfterClean = 0;
         bool failed = false;
 
         foreach (string sourceFile in fileResult.Files)
@@ -212,17 +291,49 @@ public class ExportRunner
                 FileNameBuilder.CopyFileSafe(sourceFile, workCopy);
 
                 var mail = MailToTextConverter.Read(workCopy);
-                string txtName = FileNameBuilder.BuildMailName(mailNumber, mail.Date, mail.Subject, config.MaxFileNameLength);
+                string cleanSubject = MailStyleCleaner.CleanSubject(mail.Subject);
+                string cleanBody = MailStyleCleaner.CleanBody(mail.Body, config.StripQuotedHistory);
+
+                if (string.IsNullOrWhiteSpace(cleanBody))
+                {
+                    FileNameBuilder.DeleteFileSafe(workCopy);
+                    if (string.IsNullOrWhiteSpace(mail.Body))
+                    {
+                        Logger.LogWarning($"{displayName} enthält keinen lesbaren Textkörper und wurde übersprungen.");
+                        emptyAfterClean++;
+                    }
+                    else
+                    {
+                        Logger.Log($"{displayName} enthält nach Abzug des Zitatverlaufs keinen eigenen Text und wurde übersprungen.");
+                        summary.FilteredTooShort++;
+                        emptyAfterClean++;
+                    }
+                    continue;
+                }
+
+                EnsureDirectoryTracked(allMailsFolder, summary);
+                string txtName = FileNameBuilder.BuildMailName(mail.SenderName, mail.Date, cleanSubject, config.MaxFileNameLength);
                 reportLabel(txtName);
 
-                string target = FileNameBuilder.ResolveCollision(Path.Combine(runFolder, txtName), config.MaxFileNameLength);
-                File.WriteAllText(target, MailToTextConverter.Format(mail), new System.Text.UTF8Encoding(config.Utf8Bom));
-                summary.CreatedFiles.Add(target);
+                string allTarget = FileNameBuilder.ResolveCollision(Path.Combine(allMailsFolder, txtName), config.MaxFileNameLength);
+                File.WriteAllText(allTarget, MailToTextConverter.FormatPrepared(cleanSubject, cleanBody), utf8Encoding);
+                summary.CreatedFiles.Add(allTarget);
+
+                var sigSplit = MailStyleCleaner.SplitSignature(cleanBody);
+                candidates.Add(new PreparedMailCandidate
+                {
+                    Mail = mail,
+                    CleanSubject = cleanSubject,
+                    CleanBody = cleanBody,
+                    SubstantiveBody = sigSplit.SubstantiveBody,
+                    SignatureFooter = sigSplit.SignatureFooter,
+                    AllMailsPath = allTarget
+                });
 
                 FileNameBuilder.DeleteFileSafe(workCopy);
                 converted++;
                 summary.ExportedFiles++;
-                Logger.Log($"Exportiert: {target}");
+                Logger.Log($"Exportiert (Alle_Mails): {allTarget}");
             }
             catch (Exception ex)
             {
@@ -239,8 +350,55 @@ public class ExportRunner
             summary.ExportedDocuments++;
         else if (unsupported > 0)
             summary.UnsupportedDocuments++;
+        else if (emptyAfterClean > 0)
+            summary.EmptyDocuments++;
         else
             summary.EmptyDocuments++;
+    }
+
+    private void WriteCuratedSelection(
+        List<PreparedMailCandidate> candidates,
+        string selectedFolder,
+        UTF8Encoding utf8Encoding,
+        ExportSummary summary)
+    {
+        var newestFirst = candidates
+            .OrderByDescending(c => c.Mail.Date ?? DateTimeOffset.MinValue)
+            .ToList();
+
+        var selected = MailStyleCleaner.SelectForMeinGpt(
+            newestFirst,
+            config.MinBodyChars,
+            config.MaxSelectedMails,
+            config.DeduplicateSignatures);
+
+        summary.FilteredTooShort += newestFirst.Count(c => c.ExclusionReason == MailExclusionReason.TooShort);
+        summary.FilteredDuplicates = newestFirst.Count(c => c.ExclusionReason == MailExclusionReason.DuplicateBody);
+        summary.FilteredSameTopic = newestFirst.Count(c => c.ExclusionReason == MailExclusionReason.SameTopic);
+        summary.FilteredOverLimit = newestFirst.Count(c => c.ExclusionReason == MailExclusionReason.OverLimit);
+
+        if (selected.Count == 0)
+        {
+            Logger.Log("Keine E-Mail erfüllte die Auswahlkriterien für Auswahl_meinGPT (alle konvertierten Mails liegen in Alle_Mails).");
+            return;
+        }
+
+        EnsureDirectoryTracked(selectedFolder, summary);
+
+        foreach (var item in selected)
+        {
+            string txtName = FileNameBuilder.BuildMailName(
+                item.Mail.SenderName,
+                item.Mail.Date,
+                item.CleanSubject,
+                config.MaxFileNameLength);
+
+            string selTarget = FileNameBuilder.ResolveCollision(Path.Combine(selectedFolder, txtName), config.MaxFileNameLength);
+            File.WriteAllText(selTarget, MailToTextConverter.FormatPrepared(item.CleanSubject, item.BodyForSelection), utf8Encoding);
+            summary.CreatedFiles.Add(selTarget);
+            summary.SelectedFiles++;
+            Logger.Log($"Ausgewählt (Auswahl_meinGPT): {selTarget}");
+        }
     }
 
     private static void MoveToErrorFolder(string workCopy, string errorFolder, ExportSummary summary)
@@ -272,6 +430,25 @@ public class ExportRunner
         catch (Exception ex)
         {
             Logger.LogWarning($"Arbeitsordner konnte nicht entfernt werden: {ex.Message}");
+        }
+    }
+
+    private static void RemoveEmptyRunFolderIfUnused(string runFolder, ExportSummary summary)
+    {
+        if (summary.ExportedFiles > 0 || summary.FilesMovedToErrorFolder > 0)
+            return;
+
+        try
+        {
+            if (Directory.Exists(runFolder) && IsDirectoryEmpty(runFolder))
+            {
+                Directory.Delete(runFolder, recursive: false);
+                Logger.Log($"Leerer Laufordner wieder entfernt: {runFolder}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning($"Leerer Laufordner konnte nicht entfernt werden: {ex.Message}");
         }
     }
 
@@ -314,10 +491,11 @@ public class ExportRunner
             FailedDocuments = summary.FailedDocuments
         });
     }
+
     /// <summary>
     /// Entfernt nach einem Abbruch ausschließlich die in diesem Durchlauf neu erstellten Dateien
     /// sowie anschließend leer gewordene, neu angelegte Verzeichnisse.
-    /// Bereits zuvor vorhandene (ggf. überschriebene) Dateien und Bestandsordner bleiben unberührt.
+    /// Bereits zuvor vorhandene Dateien und Bestandsordner bleiben unberührt.
     /// </summary>
     public static void CleanupCreatedArtifacts(ExportSummary summary)
     {
@@ -415,5 +593,3 @@ public class ExportRunner
         return value == "1" || value == "ja" || value == "true";
     }
 }
-
-

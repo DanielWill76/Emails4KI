@@ -1,4 +1,4 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1000" width="1120" height="1000" font-family="'At Aero', Arial, Helvetica, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 980" width="1120" height="980" font-family="'At Aero', Arial, Helvetica, sans-serif">
 <defs>
 <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#001b40" flood-opacity="0.07"/></filter>
 <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#001b40"/><stop offset="100%" stop-color="#162d59"/></linearGradient>
@@ -8,7 +8,7 @@
 <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#ec634f"/></marker>
 <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#468e99"/></marker>
 </defs>
-<rect x="1" y="1" width="1118" height="998" rx="16" fill="#ffffff" stroke="#e1e5eb" stroke-width="1.5"/>
+<rect x="1" y="1" width="1118" height="978" rx="16" fill="#ffffff" stroke="#e1e5eb" stroke-width="1.5"/>
 <rect x="30" y="20" width="1060" height="76" rx="14" fill="url(#headerGrad)" filter="url(#shadow)"/>
   <g transform="translate(38, 32) scale(0.62)" fill="#ffffff">
 <path d="M93.19,29.1h-1.23l-3.14,8.38c-.35.94-.68,1.87-.94,2.79h-.02c-.26-.96-.61-1.95-.88-2.68l-3.01-8.49h-1.36l4.59,12.41h1.27l4.72-12.41h0Z"/>
@@ -47,93 +47,107 @@
   <path d="M22.88,62.04c0-.96.78-1.74,1.74-1.74s1.74.78,1.74,1.74-.78,1.74-1.74,1.74-1.74-.78-1.74-1.74h0Z"/>
   </g>
 
-<text x="640" y="52" text-anchor="middle" fill="#ffffff" font-size="19.5" font-weight="600">Technischer Ablauf – Emails4KI (.NET 10 WinForms)</text>
-<text x="640" y="76" text-anchor="middle" fill="#c2cbd7" font-size="13">ExportRunner · MailToTextConverter · FileNameBuilder · Konfiguration Emails4KI.json (Präfix EMAILS4KI_)</text>
-<rect x="45" y="112" width="1030" height="700" rx="16" fill="none" stroke="#c2cbd7" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="640" y="52" text-anchor="middle" fill="#ffffff" font-size="19.5" font-weight="600">Technischer Ablauf – Emails4KI v1.2.1 (.NET 10 WinForms)</text>
+<text x="640" y="76" text-anchor="middle" fill="#c2cbd7" font-size="13">ExportRunner · MailToTextConverter · MailStyleCleaner · FileNameBuilder · Emails4KI.json (Präfix EMAILS4KI_)</text>
+<rect x="45" y="112" width="1030" height="712" rx="16" fill="none" stroke="#c2cbd7" stroke-width="2" stroke-dasharray="9 6"/>
+
 <rect x="70" y="125" width="520" height="86" rx="12" fill="#ffffff" stroke="#265aa6" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(90,145)"><rect x="0" y="4" width="34" height="42" rx="4" fill="#dceaf8" stroke="#265aa6" stroke-width="2"/><rect x="9" y="0" width="16" height="8" rx="2" fill="#265aa6"/><line x1="8" y1="18" x2="26" y2="18" stroke="#001b40" stroke-width="2"/><line x1="8" y1="26" x2="26" y2="26" stroke="#001b40" stroke-width="2"/><line x1="8" y1="34" x2="20" y2="34" stroke="#001b40" stroke-width="2"/></g>
-<text x="142" y="155" fill="#001b40" font-size="15.5" font-weight="700">1. Start aus enaio-Trefferliste</text>
-<text x="142" y="177" fill="#3d4a6f" font-size="13">ParameterParser liest %i-Parameter, EnaioClient (COM)</text>
-<text x="142" y="195" fill="#616160" font-size="12">Laden von Emails4KI.json + Umgebungsvariablen</text>
+<text x="142" y="155" fill="#001b40" font-size="15.5" font-weight="700">1. Start &amp; Quellenwahl (STA-Thread)</text>
+<text x="142" y="177" fill="#3d4a6f" font-size="13">Mutex-Schutz · %i (ParameterParser) oder TryAttach</text>
+<text x="142" y="195" fill="#616160" font-size="12">EnaioClient (ax.exe) / OutlookClient (classic) · Emails4KI.json</text>
 <line x1="330" y1="211" x2="330" y2="225" stroke="#3d4a6f" stroke-width="2.5" marker-end="url(#arrSlate)"/>
+
 <rect x="70" y="225" width="520" height="86" rx="12" fill="#f4f6fa" stroke="#001b40" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(90,245)"><path d="M0 8 Q0 4 4 4 H14 L18 9 H32 Q36 9 36 13 V38 Q36 42 32 42 H4 Q0 42 0 38 Z" fill="#cfeadb" stroke="#3b8f64" stroke-width="2"/><path d="M12 26 L17 31 L26 20" fill="none" stroke="#3b8f64" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text x="142" y="255" fill="#001b40" font-size="15.5" font-weight="700">2. Laufordner anlegen</text>
 <text x="142" y="277" fill="#3d4a6f" font-size="13">ExportPath\Mailexport_yyyyMMdd_HHmmss (RunFolderPattern)</text>
-<text x="142" y="295" fill="#616160" font-size="12">Eindeutig via ResolveUniqueDirectory; Unterordner _work</text>
+<text x="142" y="295" fill="#616160" font-size="12">Unterordner: Alle_Mails\ · Auswahl_meinGPT\ · _work\ · _fehler\</text>
 <line x1="330" y1="311" x2="330" y2="325" stroke="#3d4a6f" stroke-width="2.5" marker-end="url(#arrSlate)"/>
+
 <rect x="70" y="325" width="520" height="86" rx="12" fill="#f0f2f5" stroke="#6c7494" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(90,345)"><path d="M17 0 L34 7 V24 C34 36 26 44 17 48 C8 44 0 36 0 24 V7 Z" fill="#dfe3ec" stroke="#3d4a6f" stroke-width="2"/><path d="M9 24 L15 30 L26 16" fill="none" stroke="#3d4a6f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
 <text x="142" y="355" fill="#001b40" font-size="15.5" font-weight="700">3. Prüfungen je Eintrag</text>
-<text x="142" y="377" fill="#3d4a6f" font-size="13">GetObjectKind: Ordner/Register → NonDocument-Hinweis</text>
+<text x="142" y="377" fill="#3d4a6f" font-size="13">GetObjectKind: Ordner / Register / Termin → NonDocument</text>
 <text x="142" y="395" fill="#616160" font-size="12">DeleteFlagField (zahl1) · CheckSystemDeleteFlag (Access = 8)</text>
 <line x1="330" y1="411" x2="330" y2="425" stroke="#3d4a6f" stroke-width="2.5" marker-end="url(#arrSlate)"/>
-<rect x="70" y="425" width="520" height="86" rx="12" fill="#f0f2f5" stroke="#6c7494" stroke-width="2" filter="url(#shadow)"/>
-<g transform="translate(90,445)"><path d="M17 0 L34 7 V24 C34 36 26 44 17 48 C8 44 0 36 0 24 V7 Z" fill="#dfe3ec" stroke="#3d4a6f" stroke-width="2"/><path d="M9 24 L15 30 L26 16" fill="none" stroke="#3d4a6f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
-<text x="142" y="455" fill="#001b40" font-size="15.5" font-weight="700">4. Dateien holen</text>
-<text x="142" y="477" fill="#3d4a6f" font-size="13">enaio.GetFiles(doc): Status Empty / Error / Ok</text>
-<text x="142" y="495" fill="#616160" font-size="12">Nicht .eml/.msg/.ima → Warnung, Datei übersprungen</text>
+
+<rect x="70" y="425" width="520" height="86" rx="12" fill="#f4f6fa" stroke="#001b40" stroke-width="2" filter="url(#shadow)"/>
+<g transform="translate(90,445)"><path d="M2 0 H24 L34 10 V46 H2 Z" fill="#e3e6f6" stroke="#4a4fa3" stroke-width="2"/><path d="M24 0 V10 H34" fill="none" stroke="#4a4fa3" stroke-width="2"/><text x="18" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#4a4fa3">M</text><line x1="8" y1="37" x2="28" y2="37" stroke="#4a4fa3" stroke-width="2"/></g>
+<text x="142" y="455" fill="#001b40" font-size="15.5" font-weight="700">4. Dateien holen &amp; einlesen</text>
+<text x="142" y="477" fill="#3d4a6f" font-size="13">GetFiles → CopyFileSafe → _work\NNNN.eml|msg|ima|mim</text>
+<text x="142" y="495" fill="#616160" font-size="12">MimeKit (.eml/.ima/.mim) · MsgReader (.msg, RTF-Fallback)</text>
 <line x1="330" y1="511" x2="330" y2="525" stroke="#3d4a6f" stroke-width="2.5" marker-end="url(#arrSlate)"/>
+
 <rect x="70" y="525" width="520" height="86" rx="12" fill="#f4f6fa" stroke="#001b40" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(90,545)"><path d="M2 0 H24 L34 10 V46 H2 Z" fill="#e3e6f6" stroke="#4a4fa3" stroke-width="2"/><path d="M24 0 V10 H34" fill="none" stroke="#4a4fa3" stroke-width="2"/><text x="18" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#4a4fa3">T</text><line x1="8" y1="37" x2="28" y2="37" stroke="#4a4fa3" stroke-width="2"/></g>
-<text x="142" y="555" fill="#001b40" font-size="15.5" font-weight="700">5. Arbeitskopie lesen</text>
-<text x="142" y="577" fill="#3d4a6f" font-size="13">CopyFileSafe → _work\NNNN.eml|msg</text>
-<text x="142" y="595" fill="#616160" font-size="12">.eml/.ima: MimeKit · .msg: MsgReader · HTML → Text</text>
+<text x="142" y="555" fill="#001b40" font-size="15.5" font-weight="700">5. Bereinigen &amp; Alle_Mails schreiben</text>
+<text x="142" y="577" fill="#3d4a6f" font-size="13">MailStyleCleaner: AW:/WG:, Zitate, SafeLinks, Teams</text>
+<text x="142" y="595" fill="#616160" font-size="12">Absender_yyyyMMdd_Betreff.txt (UTF-8) → Alle_Mails\</text>
 <line x1="330" y1="611" x2="330" y2="625" stroke="#3d4a6f" stroke-width="2.5" marker-end="url(#arrSlate)"/>
+
 <rect x="70" y="625" width="520" height="86" rx="12" fill="#eef8f2" stroke="#6abc8f" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(90,645)"><path d="M0 8 Q0 4 4 4 H14 L18 9 H32 Q36 9 36 13 V38 Q36 42 32 42 H4 Q0 42 0 38 Z" fill="#cfeadb" stroke="#3b8f64" stroke-width="2"/><path d="M12 26 L17 31 L26 20" fill="none" stroke="#3b8f64" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
-<text x="142" y="655" fill="#001b40" font-size="15.5" font-weight="700">6. Textdatei schreiben</text>
-<text x="142" y="677" fill="#3d4a6f" font-size="13">FileNameBuilder.BuildMailName: NNNN_yyyyMMdd_Betreff.txt</text>
-<text x="142" y="695" fill="#616160" font-size="12">MaxFileNameLength 140 · ResolveCollision · UTF-8 (Utf8Bom)</text>
+<text x="142" y="655" fill="#001b40" font-size="15.5" font-weight="700">6. Kuratierung → Auswahl_meinGPT</text>
+<text x="142" y="677" fill="#3d4a6f" font-size="13">MinBodyChars (40) · keine Duplikate · 1× je Betreff</text>
+<text x="142" y="695" fill="#616160" font-size="12">MaxSelectedMails (40, Längen-Mix) · DeduplicateSignatures</text>
 <line x1="330" y1="711" x2="330" y2="725" stroke="#3d4a6f" stroke-width="2.5" marker-end="url(#arrSlate)"/>
+
 <rect x="70" y="725" width="520" height="86" rx="12" fill="#d1e3e6" stroke="#468e99" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(90,745)"><circle cx="18" cy="12" r="10" fill="#b5d3d8" stroke="#468e99" stroke-width="2"/><path d="M0 46 C0 30 8 26 18 26 C28 26 36 30 36 46 Z" fill="#b5d3d8" stroke="#468e99" stroke-width="2"/></g>
 <text x="142" y="755" fill="#001b40" font-size="15.5" font-weight="700">7. Ergebnisdialog &amp; Aufräumen</text>
-<text x="142" y="777" fill="#3d4a6f" font-size="13">ExportSummaryForm; finally: RemoveWorkFolder(_work)</text>
-<text x="142" y="795" fill="#616160" font-size="12">AutoOpenExportFolders: Explorer öffnet Laufordner</text>
+<text x="142" y="777" fill="#3d4a6f" font-size="13">ExportSummaryForm · finally: _work &amp; leere Ordner entfernen</text>
+<text x="142" y="795" fill="#616160" font-size="12">AutoOpenExportFolders öffnet Auswahl_meinGPT\</text>
+
+<rect x="670" y="125" width="380" height="86" rx="12" fill="#f0f2f5" stroke="#c2cbd7" stroke-width="2" filter="url(#shadow)"/>
+<g transform="translate(690,145)"><rect x="2" y="0" width="30" height="44" rx="3" fill="#e8eaef" stroke="#6c7494" stroke-width="2"/><line x1="9" y1="12" x2="26" y2="12" stroke="#6c7494" stroke-width="2"/><line x1="9" y1="21" x2="26" y2="21" stroke="#6c7494" stroke-width="2"/><line x1="9" y1="30" x2="20" y2="30" stroke="#6c7494" stroke-width="2"/></g>
+<text x="742" y="155" fill="#001b40" font-size="15.5" font-weight="700">Abbruch &amp; Sonderfälle</text>
+<text x="742" y="177" fill="#3d4a6f" font-size="13">CancellationToken (optionales Cleanup)</text>
+<text x="742" y="195" fill="#616160" font-size="12">New Outlook (olk.exe) &amp; falsches %f/%p erkannt</text>
+
 <rect x="670" y="325" width="380" height="86" rx="12" fill="#feecbf" stroke="#fab400" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(690,345)"><path d="M18 2 L35 40 H1 Z" fill="#fce3df" stroke="#ec634f" stroke-width="2.5" stroke-linejoin="round"/><line x1="18" y1="15" x2="18" y2="28" stroke="#ec634f" stroke-width="3.5" stroke-linecap="round"/><circle cx="18" cy="34" r="2.2" fill="#ec634f"/></g>
 <text x="742" y="355" fill="#001b40" font-size="15.5" font-weight="700">Übersprungen (kein Fehler)</text>
 <text x="742" y="377" fill="#3d4a6f" font-size="13">SkippedDeleteFlag / SkippedSystemDelete</text>
-<text x="742" y="395" fill="#616160" font-size="12">Nur Logeintrag, Zähler im Ergebnis</text>
+<text x="742" y="395" fill="#616160" font-size="12">Ordner/Termin → SkippedNonDocuments</text>
+
 <rect x="670" y="425" width="380" height="86" rx="12" fill="#fdf0ee" stroke="#ec634f" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(690,445)"><path d="M18 2 L35 40 H1 Z" fill="#fce3df" stroke="#ec634f" stroke-width="2.5" stroke-linejoin="round"/><line x1="18" y1="15" x2="18" y2="28" stroke="#ec634f" stroke-width="3.5" stroke-linecap="round"/><circle cx="18" cy="34" r="2.2" fill="#ec634f"/></g>
-<text x="742" y="455" fill="#001b40" font-size="15.5" font-weight="700">Fehler beim Laden</text>
-<text x="742" y="477" fill="#3d4a6f" font-size="13">FailedDocuments++, Issue + LogError</text>
-<text x="742" y="495" fill="#616160" font-size="12">Kein Dateiinhalt: EmptyDocuments++</text>
-<rect x="670" y="525" width="380" height="86" rx="12" fill="#fdf0ee" stroke="#ec634f" stroke-width="2" filter="url(#shadow)"/>
-<g transform="translate(690,545)"><path d="M18 2 L35 40 H1 Z" fill="#fce3df" stroke="#ec634f" stroke-width="2.5" stroke-linejoin="round"/><line x1="18" y1="15" x2="18" y2="28" stroke="#ec634f" stroke-width="3.5" stroke-linecap="round"/><circle cx="18" cy="34" r="2.2" fill="#ec634f"/></g>
-<text x="742" y="555" fill="#001b40" font-size="15.5" font-weight="700">Konvertierung fehlgeschlagen</text>
-<text x="742" y="577" fill="#3d4a6f" font-size="13">MoveToErrorFolder → Laufordner\_fehler</text>
-<text x="742" y="595" fill="#616160" font-size="12">Original mit Nummer erhalten, Issue im Dialog</text>
+<text x="742" y="455" fill="#001b40" font-size="15.5" font-weight="700">Lade- / Lesefehler</text>
+<text x="742" y="477" fill="#3d4a6f" font-size="13">MoveToErrorFolder → Laufordner\_fehler</text>
+<text x="742" y="495" fill="#616160" font-size="12">FailedDocuments++ · Issue im Dialog &amp; LogError</text>
+
+<rect x="670" y="525" width="380" height="86" rx="12" fill="#eef8f2" stroke="#6abc8f" stroke-width="2" filter="url(#shadow)"/>
+<g transform="translate(690,545)"><path d="M0 8 Q0 4 4 4 H14 L18 9 H32 Q36 9 36 13 V38 Q36 42 32 42 H4 Q0 42 0 38 Z" fill="#cfeadb" stroke="#3b8f64" stroke-width="2"/><path d="M12 26 L17 31 L26 20" fill="none" stroke="#3b8f64" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="742" y="555" fill="#001b40" font-size="15.5" font-weight="700">Alle_Mails geschrieben</text>
+<text x="742" y="577" fill="#3d4a6f" font-size="13">DeleteFileSafe(Arbeitskopie) · ExportedFiles++</text>
+<text x="742" y="595" fill="#616160" font-size="12">Leere Mails: EmptyDocuments++</text>
+
 <rect x="670" y="625" width="380" height="86" rx="12" fill="#eef8f2" stroke="#6abc8f" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(690,645)"><path d="M0 8 Q0 4 4 4 H14 L18 9 H32 Q36 9 36 13 V38 Q36 42 32 42 H4 Q0 42 0 38 Z" fill="#cfeadb" stroke="#3b8f64" stroke-width="2"/><path d="M12 26 L17 31 L26 20" fill="none" stroke="#3b8f64" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
-<text x="742" y="655" fill="#001b40" font-size="15.5" font-weight="700">Erfolg</text>
-<text x="742" y="677" fill="#3d4a6f" font-size="13">DeleteFileSafe(Arbeitskopie)</text>
-<text x="742" y="695" fill="#616160" font-size="12">ExportedFiles++, Logger.Log(Exportiert)</text>
-<line x1="590" y1="368" x2="670" y2="368" stroke="#3d4a6f" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrSlate)"/>
-<line x1="590" y1="468" x2="670" y2="468" stroke="#ec634f" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrRed)"/>
-<line x1="590" y1="568" x2="670" y2="568" stroke="#ec634f" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrRed)"/>
-<line x1="590" y1="668" x2="670" y2="668" stroke="#3b8f64" stroke-width="2.5" marker-end="url(#arrGreen)"/>
-<text x="630" y="361" text-anchor="middle" fill="#6c7494" font-size="12" font-weight="600">Skip</text>
-<text x="630" y="461" text-anchor="middle" fill="#ec634f" font-size="12" font-weight="600">Fehler</text>
-<text x="630" y="561" text-anchor="middle" fill="#ec634f" font-size="12" font-weight="600">Exception</text>
-<text x="630" y="661" text-anchor="middle" fill="#3b8f64" font-size="12" font-weight="600">OK</text>
-<rect x="670" y="125" width="380" height="86" rx="12" fill="#f0f2f5" stroke="#c2cbd7" stroke-width="2" filter="url(#shadow)"/>
-<g transform="translate(690,145)"><rect x="2" y="0" width="30" height="44" rx="3" fill="#e8eaef" stroke="#6c7494" stroke-width="2"/><line x1="9" y1="12" x2="26" y2="12" stroke="#6c7494" stroke-width="2"/><line x1="9" y1="21" x2="26" y2="21" stroke="#6c7494" stroke-width="2"/><line x1="9" y1="30" x2="20" y2="30" stroke="#6c7494" stroke-width="2"/></g>
-<text x="742" y="155" fill="#001b40" font-size="15.5" font-weight="700">Abbruch möglich</text>
-<text x="742" y="177" fill="#3d4a6f" font-size="13">CancellationToken im ExportProgressForm</text>
-<text x="742" y="195" fill="#616160" font-size="12">Bereits erzeugte Dateien bleiben (WasCancelled)</text>
+<text x="742" y="655" fill="#001b40" font-size="15.5" font-weight="700">Auswahl_meinGPT fertig</text>
+<text x="742" y="677" fill="#3d4a6f" font-size="13">SelectedFiles++ · Filtergründe protokolliert</text>
+<text x="742" y="695" fill="#616160" font-size="12">Signatur ab 2. Mail gekürzt (Grußformel bleibt)</text>
+
 <rect x="670" y="725" width="380" height="86" rx="12" fill="#f0f2f5" stroke="#6c7494" stroke-width="2" filter="url(#shadow)"/>
 <g transform="translate(690,745)"><rect x="2" y="0" width="30" height="44" rx="3" fill="#e8eaef" stroke="#6c7494" stroke-width="2"/><line x1="9" y1="12" x2="26" y2="12" stroke="#6c7494" stroke-width="2"/><line x1="9" y1="21" x2="26" y2="21" stroke="#6c7494" stroke-width="2"/><line x1="9" y1="30" x2="20" y2="30" stroke="#6c7494" stroke-width="2"/></g>
 <text x="742" y="755" fill="#001b40" font-size="15.5" font-weight="700">Protokoll (Log)</text>
 <text x="742" y="777" fill="#3d4a6f" font-size="13">%LOCALAPPDATA%\Emails4KI\Logs</text>
 <text x="742" y="795" fill="#616160" font-size="12">Emails4KI-yyyy-MM-dd.log · RetentionDays: 30</text>
-<line x1="590" y1="768" x2="670" y2="768" stroke="#3d4a6f" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrSlate)"/>
-<rect x="45" y="835" width="1030" height="86" rx="12" fill="#f4f6fa" stroke="#001b40" stroke-width="2" filter="url(#shadow)"/>
-<g transform="translate(65,855)"><path d="M17 0 L34 7 V24 C34 36 26 44 17 48 C8 44 0 36 0 24 V7 Z" fill="#dfe3ec" stroke="#3d4a6f" stroke-width="2"/><path d="M9 24 L15 30 L26 16" fill="none" stroke="#3d4a6f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
-<text x="117" y="865" fill="#001b40" font-size="15.5" font-weight="700">Konfigurationsschlüssel</text>
-<text x="117" y="887" fill="#3d4a6f" font-size="13">ExportPath · RunFolderPattern · DeleteFlagField · DeleteFlagFieldByType · CheckSystemDeleteFlag</text>
-<text x="117" y="905" fill="#616160" font-size="12">MaxFileNameLength · Utf8Bom · AutoOpenExportFolders · FileLogging.Directory/RetentionDays</text>
-</svg>
 
+<line x1="590" y1="368" x2="670" y2="368" stroke="#3d4a6f" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrSlate)"/>
+<line x1="590" y1="468" x2="670" y2="468" stroke="#ec634f" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrRed)"/>
+<line x1="590" y1="568" x2="670" y2="568" stroke="#3b8f64" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+<line x1="590" y1="668" x2="670" y2="668" stroke="#3b8f64" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+<line x1="590" y1="768" x2="670" y2="768" stroke="#3d4a6f" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrSlate)"/>
+<text x="630" y="361" text-anchor="middle" fill="#6c7494" font-size="12" font-weight="600">Skip</text>
+<text x="630" y="461" text-anchor="middle" fill="#ec634f" font-size="12" font-weight="600">Fehler</text>
+<text x="630" y="561" text-anchor="middle" fill="#3b8f64" font-size="12" font-weight="600">OK</text>
+<text x="630" y="661" text-anchor="middle" fill="#3b8f64" font-size="12" font-weight="600">Auswahl</text>
+
+<rect x="45" y="848" width="1030" height="96" rx="12" fill="#f4f6fa" stroke="#001b40" stroke-width="2" filter="url(#shadow)"/>
+<g transform="translate(65,872)"><path d="M17 0 L34 7 V24 C34 36 26 44 17 48 C8 44 0 36 0 24 V7 Z" fill="#dfe3ec" stroke="#3d4a6f" stroke-width="2"/><path d="M9 24 L15 30 L26 16" fill="none" stroke="#3d4a6f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="117" y="878" fill="#001b40" font-size="15.5" font-weight="700">Konfigurationsschlüssel (Emails4KI.json)</text>
+<text x="117" y="902" fill="#3d4a6f" font-size="12.5">ExportPath · RunFolderPattern · DeleteFlagField · DeleteFlagFieldByType · CheckSystemDeleteFlag · MaxFileNameLength · Utf8Bom</text>
+<text x="117" y="924" fill="#616160" font-size="12.5">StripQuotedHistory · DeduplicateSignatures · MinBodyChars · MaxSelectedMails · AutoOpenExportFolders · FileLogging (Directory / RetentionDays)</text>
+</svg>

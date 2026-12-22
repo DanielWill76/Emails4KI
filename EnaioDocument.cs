@@ -12,6 +12,7 @@ public enum EnaioObjectKind
     Document,
     Folder,
     Register,
+    OtherItem,
     Unknown
 }
 
